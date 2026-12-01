@@ -87,10 +87,18 @@ test('ANDISA belum terhubung: tidak menekan Produksi, video gagal, produksi dije
   const r = await t.alex.start();
   await done;
   const vids = t.store.videosBySession(r.sessionId);
-  assert.strictEqual(vids[0].status, 'Failed'); assert.match(vids[0].error, /ANDISA/);
+  assert.strictEqual(vids[0].status, 'Ready', 'video tidak digagalkan karena masalah pengaturan'); assert.match(vids[0].error, /ANDISA/);
   assert.ok(!vids[0].engine_submitted_at, 'naskah tidak boleh dikirim');
   assert.strictEqual(vids[1].status, 'Ready', 'video berikutnya menunggu, tidak dipaksa');
   assert.strictEqual(t.store.getSession(r.sessionId).status, 'paused');
+  // LANJUTKAN berulang saat ANDISA masih belum terhubung tidak boleh menggagalkan video
+  let d2 = idle(t.alex); await t.alex.continueSession(r.sessionId); await d2;
+  assert.ok(t.store.videosBySession(r.sessionId).every((v) => v.status === 'Ready'));
+  // setelah ANDISA terhubung -> LANJUTKAN memproduksi semuanya tanpa panggilan Claude baru
+  t.set({ engineUrl: mock.url + '?voice=1' });
+  d2 = idle(t.alex); await t.alex.continueSession(r.sessionId); await d2;
+  assert.ok(t.store.videosBySession(r.sessionId).every((v) => v.status === 'Completed'));
+  assert.strictEqual(calls(t.counter), 1);
   t.store.close();
 });
 

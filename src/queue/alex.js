@@ -292,9 +292,16 @@ class Alex extends EventEmitter {
           await this.engine.close().catch(() => {});
           continue;
         }
+        if (blocking && !submitted) {
+          // Masalah pengaturan (mis. ANDISA belum terhubung): video TIDAK digagalkan, tetap di antrean sampai CEO memperbaikinya.
+          this.store.setVideoStatus(video.id, VS.READY, { error: e.message });
+          this.pauseRequested = true;
+          L('alex', 'Masalah pengaturan mesin. Video tetap di antrean dan produksi dijeda agar tidak membuang kuota.', 'error');
+          this.emit('notify', { title: 'Produksi dijeda', body: e.message });
+          return;
+        }
         this.store.setVideoStatus(video.id, VS.FAILED, { error: e.message, needs_confirmation: submitted ? 1 : 0 });
         this.emit('notify', { title: 'Produksi gagal', body: `"${video.title}": ${e.message}` });
-        if (blocking) { this.pauseRequested = true; L('alex', 'Masalah konfigurasi mesin. Produksi dijeda agar tidak membuang kuota.', 'error'); }
         return;
       }
       // ---------- VERA ----------

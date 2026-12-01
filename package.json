@@ -1,7 +1,7 @@
 {
   "name": "aja-creative-studio",
   "productName": "AJA Creative Studio",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Perusahaan virtual dengan karyawan AI untuk memproduksi video animasi secara otomatis.",
   "main": "src/main/main.js",
   "author": "AJA Creative Studio",
