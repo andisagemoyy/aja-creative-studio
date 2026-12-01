@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8"><title>MOCK AI Animation Engine (khusus pengujian)</title></head>
+<body>
+<!-- Tiruan minimal untuk pengujian otomatis. ID & perilaku disalin dari hasil inspeksi DOM mesin asli (Tahap 1).
+     Ini BUKAN mesin asli; tidak ada TTS/animasi sungguhan. -->
+<button id="m1" class="on">Mode 1</button><button id="m2">Mode 2</button>
+<div class="tabs"><button data-p="story" class="on">Cerita</button><button data-p="cast">Karakter</button><button data-p="audio">Suara & Musik</button><button data-p="look">Gaya & Subtitle</button><button data-p="ai">Mode AI</button><button data-p="proj">Proyek</button></div>
+<div id="inmode"><button data-v="theme" class="on">Tema cerita</button><button data-v="script">Naskah manual</button></div>
+<input id="theme" type="text"><textarea id="script"></textarea>
+<input id="dur" type="range" min="15" max="120" value="60"><input id="autoRender" type="checkbox">
+<button id="produce">Produksi otomatis</button>
+<div id="narrSrc"><button data-v="engine">Suara internal</button><button data-v="eleven">ElevenLabs</button><button data-v="upload">Unggah</button></div>
+<select id="elVoice"></select>
+<select id="elModel"><option value="eleven_v3">v3</option><option value="eleven_multilingual_v2">v2</option></select>
+<select id="music"><option value="auto">auto</option><option value="sedih">sedih</option><option value="haru">haru</option><option value="harapan">harapan</option><option value="bahagia">bahagia</option><option value="cinta">cinta</option><option value="tegang">tegang</option><option value="tenang">tenang</option><option value="none">none</option></select>
+<input id="sfx" type="checkbox" checked>
+<select id="style"><option value="soft">soft</option><option value="cinematic">cinematic</option><option value="pastel">pastel</option><option value="outline">outline</option></select>
+<input id="subOn" type="checkbox" checked>
+<select id="res"><option value="1080">1080</option><option value="720">720</option></select>
+<select id="fps"><option value="30">30</option><option value="24">24</option><option value="60">60</option></select>
+<ul id="steps"><li>Menunggu produksi.</li></ul>
+<button id="renderBtn" disabled>Render video</button><div id="rbar" style="width:0%"></div><div id="rtxt"></div><button id="rcancel">Batalkan</button>
+<div id="out" hidden><div id="outInfo"></div><button id="dl">Unduh video</button><div id="dlInfo"></div></div>
+<script>
+const q = new URLSearchParams(location.search);
+if (q.get('voice') === '1') {
+  localStorage.setItem('aie:elkey', JSON.stringify('dummy-not-a-real-key'));
+  localStorage.setItem('aie:prefs', JSON.stringify({ settings: { narr: { src: 'engine', elVoice: 'v123', elVoiceName: 'ANDISA · cloned', elFind: 'ANDISA' } } }));
+} else if (q.get('voice') === '0') { localStorage.clear(); }
+window.__produceClicks = Number(sessionStorage.getItem('pc') || 0);
+const $ = (id) => document.getElementById(id);
+const STEPS = ['Memahami isi & emosi naskah', 'Membagi adegan', 'Menyiapkan karakter konsisten', 'Latar & koreografi', 'Narasi suara Bahasa Indonesia', 'Sinkronisasi subtitle & timing', 'Musik latar, efek suara & mixing', 'Ilustrasi AI (Mode 2)', 'Preview siap'];
+function draw(st) { $('steps').innerHTML = ''; st.forEach((x) => { const li = document.createElement('li'); li.className = x.s; li.innerText = x.n + (x.d ? ' ' + x.d : ''); $('steps').appendChild(li); }); }
+document.querySelectorAll('#narrSrc button').forEach((b) => b.onclick = () => { const p = JSON.parse(localStorage.getItem('aie:prefs') || '{"settings":{"narr":{}}}'); p.settings.narr.src = b.dataset.v; localStorage.setItem('aie:prefs', JSON.stringify(p)); });
+$('produce').onclick = async () => {
+  window.__produceClicks++; sessionStorage.setItem('pc', window.__produceClicks);
+  $('produce').disabled = true; $('renderBtn').disabled = true; $('out').hidden = true;
+  const st = STEPS.map((n) => ({ n, s: 'wait', d: '' }));
+  for (let i = 0; i < st.length; i++) {
+    st[i].s = 'run'; draw(st); await new Promise((r) => setTimeout(r, 120));
+    if (!$('script').value.trim() || q.get('fail') === 'produce') { st[i].s = 'err'; st[i].d = 'Isi tema atau naskah terlebih dahulu.'; draw(st); $('produce').disabled = false; return; }
+    st[i].s = 'done'; if (i === 4) { const p = JSON.parse(localStorage.getItem('aie:prefs') || '{}'); st[i].d = (p.settings && p.settings.narr && p.settings.narr.src === 'eleven') ? 'ElevenLabs: ANDISA' : 'Suara internal'; } draw(st);
+  }
+  window.__lastScript = $('script').value; window.__lastTheme = $('theme').value; window.__lastStyle = $('style').value;
+  $('produce').disabled = false; $('renderBtn').disabled = false;
+};
+$('renderBtn').onclick = async () => {
+  $('renderBtn').disabled = true; $('produce').disabled = true;
+  for (let p = 0; p <= 100; p += 20) { $('rtxt').textContent = 'Frame ' + p * 9 + ' / 900 · ' + p + '%'; $('rbar').style.width = p + '%'; await new Promise((r) => setTimeout(r, 100)); }
+  $('out').hidden = false; $('outInfo').textContent = 'MP4 · 1080×1920 · 30 FPS · terverifikasi dapat diputar';
+  $('renderBtn').disabled = false; $('produce').disabled = false;
+};
+$('dl').onclick = () => { const a = document.createElement('a'); a.href = q.get('file') || '/sample.mp4'; a.download = 'cerita-1080x1920.mp4'; document.body.appendChild(a); a.click(); a.remove(); };
+</script>
+</body></html>

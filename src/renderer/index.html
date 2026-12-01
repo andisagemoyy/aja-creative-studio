@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: aja-media:; media-src aja-media:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>AJA Creative Studio</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="app">
+  <aside id="sidebar">
+    <div class="brand"><img src="assets/icon.png" alt=""><div><b>AJA</b><span>Creative Studio</span></div></div>
+    <nav>
+      <button data-page="office" class="on">🏢 Kantor</button>
+      <button data-page="dashboard">📊 Dashboard CEO</button>
+      <button data-page="meeting">🗣️ Ruang Rapat</button>
+      <button data-page="library">🎬 Content Library</button>
+      <button data-page="credit">💳 AI Credit Monitor</button>
+      <button data-page="logs">📜 Log Aktivitas</button>
+      <button data-page="settings">⚙️ Settings</button>
+    </nav>
+    <div class="side-foot">
+      <div id="connStatus" class="pill">Memeriksa koneksi…</div>
+      <div id="resInfo" class="muted small"></div>
+      <div id="version" class="muted small"></div>
+    </div>
+  </aside>
+
+  <main id="main">
+    <div id="resumeBanner" class="banner" hidden></div>
+
+    <!-- ================= KANTOR ================= -->
+    <section id="page-office" class="page on">
+      <div class="office-wrap">
+        <canvas id="office" width="960" height="540" aria-label="Kantor virtual AJA Creative Studio"></canvas>
+        <div class="office-hud">
+          <div class="hud-stats" id="hudStats"></div>
+          <div class="hud-actions">
+            <button class="btn work" id="workBtnOffice">▶ KERJA SEKARANG</button>
+          </div>
+        </div>
+        <div id="empPanel" class="emp-panel" hidden></div>
+      </div>
+    </section>
+
+    <!-- ================= DASHBOARD ================= -->
+    <section id="page-dashboard" class="page">
+      <header class="page-head"><h1 id="companyName">AJA Creative Studio</h1><span class="muted" id="sessionLabel">Standby</span></header>
+      <div class="cards" id="statCards"></div>
+      <div class="controls">
+        <button class="btn work big" id="workBtn">▶ KERJA SEKARANG</button>
+        <button class="btn" id="pauseBtn">⏸ PAUSE</button>
+        <button class="btn" id="continueBtn">⏯ LANJUTKAN</button>
+        <button class="btn danger" id="stopBtn">⏹ STOP</button>
+        <button class="btn" id="retryBtn">↻ ULANGI PRODUKSI GAGAL</button>
+        <button class="btn" data-goto="meeting">🗣️ RAPAT</button>
+        <button class="btn" id="openOutBtn">📂 BUKA FOLDER HASIL</button>
+        <button class="btn" data-goto="settings">⚙️ SETTINGS</button>
+      </div>
+      <div class="grid2">
+        <div class="panel">
+          <h3>Target produksi sesi berikutnya</h3>
+          <div class="seg" id="targetSeg">
+            <button data-v="1">1</button><button data-v="3">3</button><button data-v="5">5</button><button data-v="10">10</button>
+            <label class="inline">Custom <input type="number" id="targetCustom" min="1" max="50"></label>
+          </div>
+          <h4>Komposisi tema</h4>
+          <div id="compEditor" class="comp"></div>
+          <div class="muted small" id="compSum"></div>
+          <label class="f">Tema custom<input id="customTheme" placeholder="mis. Perjuangan anak rantau"></label>
+          <div class="row3">
+            <label class="f">Durasi (detik)<input type="number" id="durationSec" min="15" max="120"></label>
+            <label class="f">Gaya visual<select id="presetStyle"></select></label>
+            <label class="f">Musik<select id="presetMusic"></select></label>
+          </div>
+          <label class="f">Tone narator<input id="narratorTone"></label>
+          <label class="f">Arahan kreatif khusus<textarea id="creativeDirection" rows="2"></textarea></label>
+          <button class="btn" id="saveProdSettings">Simpan pengaturan produksi</button>
+        </div>
+        <div class="panel">
+          <h3>Antrean sesi</h3>
+          <div id="queueList" class="queue"></div>
+          <h3>Aktivitas terbaru</h3>
+          <div id="recentActivity" class="activity"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= RAPAT ================= -->
+    <section id="page-meeting" class="page">
+      <header class="page-head"><h1>Ruang Rapat</h1><span class="muted">Satu panggilan Claude per instruksi. Hasil ditinjau CEO sebelum diterapkan.</span></header>
+      <div class="panel">
+        <label class="f">Perintah CEO<textarea id="meetingText" rows="3" placeholder="Hari ini saya ingin lima video tentang laki-laki yang kehilangan arah hidup."></textarea></label>
+        <button class="btn primary" id="meetingRun">Mulai rapat</button>
+        <div id="meetingResult"></div>
+      </div>
+      <div class="panel"><h3>Riwayat rapat</h3><div id="meetingHistory"></div></div>
+    </section>
+
+    <!-- ================= LIBRARY ================= -->
+    <section id="page-library" class="page">
+      <header class="page-head"><h1>Content Library</h1>
+        <div class="filters"><input id="libSearch" placeholder="Cari judul, naskah, caption…"><select id="libCategory"><option value="">Semua kategori</option></select><select id="libStatus"><option value="">Semua status</option><option>Completed</option><option>Failed</option><option>Interrupted</option><option>Ready</option></select></div>
+      </header>
+      <div id="libGrid" class="lib-grid"></div>
+    </section>
+
+    <!-- ================= CREDIT ================= -->
+    <section id="page-credit" class="page">
+      <header class="page-head"><h1>AI Credit Monitor</h1></header>
+      <div id="creditBody"></div>
+    </section>
+
+    <!-- ================= LOGS ================= -->
+    <section id="page-logs" class="page">
+      <header class="page-head"><h1>Log Aktivitas</h1><select id="logEmp"><option value="">Semua karyawan</option></select></header>
+      <div id="logList" class="activity tall"></div>
+    </section>
+
+    <!-- ================= SETTINGS ================= -->
+    <section id="page-settings" class="page">
+      <header class="page-head"><h1>Settings</h1><button class="btn" id="openSetup">Jalankan First Run Setup</button></header>
+      <div class="grid2">
+        <div class="panel">
+          <h3>AI (Claude)</h3>
+          <label class="f">Penyedia AI<select id="sAiProvider"><option value="claude-cli">Claude Code CLI (langganan, login resmi)</option><option value="anthropic-api">Anthropic API (berbayar, opsional)</option></select></label>
+          <label class="f">Model CLI<select id="sCliModel"><option value="opus">opus (default)</option><option value="sonnet">sonnet (lebih hemat)</option><option value="haiku">haiku (paling hemat)</option></select></label>
+          <label class="f">Model API<select id="sApiModel"><option value="claude-opus-5-5">claude-opus-5-5</option><option value="claude-sonnet-5-5">claude-sonnet-5-5</option><option value="claude-haiku-5-5">claude-haiku-5-5</option></select></label>
+          <div class="row3">
+            <label class="f">Maks panggilan AI / sesi<input type="number" id="sMaxAi" min="1" max="20"></label>
+            <label class="f">Anggaran API / sesi (USD)<input type="number" id="sBudget" step="0.1" min="0"></label>
+            <label class="f">Timeout AI (detik)<input type="number" id="sAiTimeout" min="60"></label>
+          </div>
+          <label class="f">API key Anthropic (disimpan terenkripsi Windows)<div class="inline"><input type="password" id="sApiKey" placeholder="sk-ant-…" autocomplete="off"><button class="btn" id="saveKey">Simpan</button><button class="btn" id="clearKey">Hapus</button></div></label>
+          <div class="muted small" id="keyStatus"></div>
+        </div>
+        <div class="panel">
+          <h3>Mesin animasi & browser</h3>
+          <label class="f">Mode browser<select id="sBrowserMode"><option value="visible">Visible (terlihat, default)</option><option value="background">Background (headless)</option></select></label>
+          <label class="f">Browser<select id="sBrowserChannel"><option value="msedge">Microsoft Edge</option><option value="chrome">Google Chrome</option></select></label>
+          <div class="row3">
+            <label class="f">Timeout muat (dtk)<input type="number" id="sLoadTimeout"></label>
+            <label class="f">Timeout produksi (dtk)<input type="number" id="sProduceTimeout"></label>
+            <label class="f">Timeout render (dtk)<input type="number" id="sRenderTimeout"></label>
+          </div>
+          <label class="check"><input type="checkbox" id="sRequireAndisa"> Wajib suara ANDISA (tolak produksi jika belum terhubung)</label>
+          <label class="check"><input type="checkbox" id="sAutoRetrySubmit"> Auto-retry setelah naskah dikirim (dapat memakai kuota ElevenLabs)</label>
+          <div class="inline"><button class="btn" id="openEngine">Hubungkan ANDISA (buka mesin)</button><button class="btn" id="checkVoice">Periksa suara ANDISA</button></div>
+          <div class="muted small" id="voiceStatus"></div>
+          <h3>Penyimpanan & sistem</h3>
+          <label class="f">Folder produksi<div class="inline"><input id="sOutputDir" readonly><button class="btn" id="chooseFolder">Ubah</button></div></label>
+          <label class="check"><input type="checkbox" id="sPreventSleep"> Cegah Windows sleep selama produksi</label>
+          <label class="check"><input type="checkbox" id="sDeepDecode"> Pemeriksaan decode penuh oleh VERA</label>
+          <h3>Tampilan</h3>
+          <label class="f">Tema<select id="sTheme"><option value="dark">Gelap</option><option value="light">Terang</option></select></label>
+          <label class="check"><input type="checkbox" id="sLight"> Mode hemat sumber daya (animasi kantor ringan)</label>
+          <label class="check"><input type="checkbox" id="sSound"> Suara notifikasi</label>
+          <button class="btn primary" id="saveSettings">Simpan settings</button>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div id="modal" class="modal" hidden><div class="modal-card" id="modalCard"></div></div>
+<div id="toast" class="toast" hidden></div>
+<script src="office.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

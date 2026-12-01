@@ -1,0 +1,83 @@
+name: Build Windows (installer + portable)
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test-and-build:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Unit + end-to-end tests (mock engine, fake Claude CLI, Chrome headless)
+        run: npm test
+
+      - name: Build NSIS installer + portable (x64)
+        run: npx electron-builder --win nsis portable --x64 --publish never
+
+      - name: List build output
+        shell: pwsh
+        run: Get-ChildItem dist -File | Format-Table Name, Length
+
+      - name: Smoke test - launch unpacked app on Windows and take a screenshot
+        shell: pwsh
+        run: |
+          $env:AJA_USER_DATA = "$env:RUNNER_TEMP\aja-smoke-ud"
+          $env:AJA_SMOKE_SCREENSHOT = "$env:RUNNER_TEMP\smoke-unpacked.png"
+          $p = Start-Process -FilePath "dist\win-unpacked\AJA Creative Studio.exe" -PassThru
+          if (-not $p.WaitForExit(120000)) { $p.Kill(); throw "App did not exit within 120s" }
+          if (-not (Test-Path $env:AJA_SMOKE_SCREENSHOT)) { Get-ChildItem "$env:AJA_USER_DATA\logs" -ErrorAction SilentlyContinue | Get-Content; throw "No screenshot produced" }
+          Write-Host "Unpacked app opened OK"
+
+      - name: Smoke test - silent install with the NSIS installer, then launch installed app
+        shell: pwsh
+        run: |
+          $setup = "dist\AJA-Creative-Studio-Setup.exe"
+          $dir = "$env:RUNNER_TEMP\aja-install"
+          $i = Start-Process -FilePath $setup -ArgumentList "/S", "/D=$dir" -PassThru -Wait
+          Write-Host "Installer exit code: $($i.ExitCode)"
+          if (-not (Test-Path "$dir\AJA Creative Studio.exe")) { throw "Installed exe not found" }
+          if (-not (Test-Path "$dir\Uninstall AJA Creative Studio.exe")) { throw "Uninstaller not found" }
+          $env:AJA_USER_DATA = "$env:RUNNER_TEMP\aja-smoke-ud2"
+          $env:AJA_SMOKE_SCREENSHOT = "$env:RUNNER_TEMP\smoke-installed.png"
+          $p = Start-Process -FilePath "$dir\AJA Creative Studio.exe" -PassThru
+          if (-not $p.WaitForExit(120000)) { $p.Kill(); throw "Installed app did not exit within 120s" }
+          if (-not (Test-Path $env:AJA_SMOKE_SCREENSHOT)) { throw "Installed app produced no screenshot" }
+          $ff = Get-ChildItem -Recurse "$dir\resources\app.asar.unpacked" -Filter ffmpeg.exe | Select-Object -First 1
+          $fp = Get-ChildItem -Recurse "$dir\resources\app.asar.unpacked" -Filter ffprobe.exe | Select-Object -First 1
+          if (-not $ff -or -not $fp) { throw "FFmpeg/FFprobe not bundled" }
+          & $fp.FullName -version | Select-Object -First 1
+          Write-Host "Installed app opened OK"
+
+      - name: Upload installer and portable
+        uses: actions/upload-artifact@v4
+        with:
+          name: AJA-Creative-Studio-windows
+          path: |
+            dist/AJA-Creative-Studio-Setup.exe
+            dist/AJA-Creative-Studio-Portable.exe
+          if-no-files-found: error
+
+      - name: Upload smoke-test screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-screenshots
+          path: ${{ runner.temp }}/smoke-*.png
+          if-no-files-found: warn
