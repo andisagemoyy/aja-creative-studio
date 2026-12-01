@@ -36,6 +36,7 @@ class Alex extends EventEmitter {
       currentVideoId: this.currentVideoId,
       videos: s ? this.store.videosBySession(s.id) : [],
       stats: this.store.stats(),
+      power: !!(this.power && this.power.active && this.power.active()),
     };
   }
 
